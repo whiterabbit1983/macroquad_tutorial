@@ -1,10 +1,11 @@
 use macroquad::{
-    color::{DARKPURPLE, GREEN, YELLOW},
+    color::{DARKPURPLE, GREEN, RED, YELLOW},
     input::{KeyCode, is_key_down},
     math::{Rect, clamp},
     miniquad::date,
     prelude::rand,
     shapes::{draw_circle, draw_rectangle},
+    text::{draw_text, measure_text},
     time::get_frame_time,
     window::{clear_background, next_frame, screen_height, screen_width},
 };
@@ -46,11 +47,24 @@ async fn main() {
     let mut game_over = false;
 
     loop {
-        if game_over {
-            break;
-        }
-
         clear_background(DARKPURPLE);
+        if game_over {
+            if is_key_down(KeyCode::Space) {
+                squares.clear();
+                circle.x = screen_width() / 2.0;
+                circle.y = screen_height() / 2.0;
+                game_over = false;
+            }
+            let text = "GAME OVER";
+            let text_dim = measure_text(text, None, 50, 1.0);
+            draw_text(
+                "GAME OVER",
+                screen_width() / 2.0 - text_dim.width / 2.0,
+                screen_height() / 2.0,
+                50.0,
+                RED,
+            );
+        }
 
         let delta_time = get_frame_time();
         if is_key_down(KeyCode::Right) {
@@ -83,16 +97,21 @@ async fn main() {
             square.y += square.speed * delta_time;
         }
         squares.retain(|sq| sq.y < screen_height() + sq.size);
+        if squares.iter().any(|sq| circle.overlaps(sq)) {
+            game_over = true
+        }
 
-        draw_circle(circle.x, circle.y, circle.size, YELLOW);
-        for sq in &squares {
-            draw_rectangle(
-                sq.x - sq.size / 2.0,
-                sq.y - sq.size / 2.0,
-                sq.size,
-                sq.size,
-                GREEN,
-            );
+        if !game_over {
+            draw_circle(circle.x, circle.y, circle.size, YELLOW);
+            for sq in &squares {
+                draw_rectangle(
+                    sq.x - sq.size / 2.0,
+                    sq.y - sq.size / 2.0,
+                    sq.size,
+                    sq.size,
+                    GREEN,
+                );
+            }
         }
 
         next_frame().await
